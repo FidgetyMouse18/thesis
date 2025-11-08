@@ -1,0 +1,67 @@
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Backup files
+*.backup.*
+*~
+*.swp
+*.swo
+
+# Build artifacts
+*.o
+*.bin
+*.elf
+*.bit
+build/
+.Xil/
+
+# Log files
+*.log
+*.out
+
+# Temporary files
+tmp/
+temp/
+.tmp/
+
+# IDE files
+.vscode/
+*.sublime-*
+.idea/
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Petalinux build artifacts
+Petalinux/ZyboFWAccel/.Xil/
+Petalinux/ZyboFWAccel/build/
+Petalinux/ZyboFWAccel/images/linux/
+Petalinux/components/yocto/buildtools/
+Petalinux/components/yocto/buildtools_extended/
+
+# Petalinux development tools (large files - can be downloaded separately)
+Petalinux/tools/
+Petalinux/etc/license/
+Petalinux/doc/
+
+# Test results and graphs (keep structure but ignore generated files)
+Test Scripts/comparison_graphs/*.png
+Test Scripts/*.json
+!Test Scripts/pi_config.json
+!Test Scripts/mixed_test_config.json
+!Test Scripts/pi1_only_config.json
+!Test Scripts/pi2_config.json
+!Test Scripts/pi_duplicate_test.json
+
+# Compiled binaries
+Test Scripts/firewall_stress_tester_*
+!Test Scripts/firewall_stress_tester.go

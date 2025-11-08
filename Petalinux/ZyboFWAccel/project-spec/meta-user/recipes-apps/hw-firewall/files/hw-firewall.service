@@ -1,0 +1,30 @@
+[Unit]
+Description=Hardware Firewall AXI4-Lite Service
+Documentation=man:hw-firewall(8)
+After=network.target
+Wants=network.target
+
+[Service]
+Type=forking
+ExecStart=/usr/bin/hw-firewall --daemon
+ExecReload=/bin/kill -HUP $MAINPID
+KillMode=process
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=30
+TimeoutStopSec=30
+
+# Security settings
+User=root
+Group=root
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=hw-firewall
+
+# Environment
+Environment=PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+[Install]
+WantedBy=multi-user.target

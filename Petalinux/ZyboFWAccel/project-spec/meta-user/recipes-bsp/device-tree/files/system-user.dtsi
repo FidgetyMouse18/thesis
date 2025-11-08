@@ -1,0 +1,17 @@
+/include/ "system-conf.dtsi"
+/ {
+    chosen {
+        bootargs = "console=ttyPS0,115200 earlycon uio_pdrv_genirq.of_id=generic-uio";
+    };
+};
+
+/* Disable obsolete PL330 DMA controller to prevent boot hang */
+&dmac_s {
+	status = "disabled";
+};
+
+/* Configure AXI4-Lite firewall for UIO access */
+&fw_accel_axi_lite_0 {
+	compatible = "generic-uio";
+	status = "okay";
+};

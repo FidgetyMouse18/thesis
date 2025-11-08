@@ -1,0 +1,127 @@
+#!/bin/bash
+
+# This file is derived from the "functions" library from crosstool-ng
+# which is
+#   Copyright 2007 Yann E. MORIN
+#
+# Licensed under the GPL v2.
+
+# Prepare the fault handler
+SK_OnError() {
+    ret=$?
+    # Bail out early in subshell, the upper level shell will act accordingly.
+    [ ${BASH_SUBSHELL} -eq 0 ] || exit $ret
+    SK_DoLog ERROR "Build failed in step '${SK_STEP_MESSAGE[${SK_STEP_COUNT}]}'"
+    for((step=(SK_STEP_COUNT-1); step>1; step--)); do
+        SK_DoLog ERROR "      called in step '${SK_STEP_MESSAGE[${step}]}'"
+    done
+    SK_DoLog ERROR "Error happened in '${BASH_SOURCE[1]}' in function '${FUNCNAME[1]}' (line unknown, sorry)"
+    for((depth=2; ${BASH_LINENO[$((${depth}-1))]}>0; depth++)); do
+        SK_DoLog ERROR "      called from '${BASH_SOURCE[${depth}]}' at line # ${BASH_LINENO[${depth}-1]} in function '${FUNCNAME[${depth}]}'"
+    done
+    [ "${SK_LOG_TO_FILE}" = "y" ] && SK_DoLog ERROR "Look at '${SK_LOG_FILE}' for more info on this error."
+    SK_STEP_COUNT=1
+    SK_DoEnd ERROR
+    exit $ret
+}
+
+SK_LOG_LEVEL_MAX=${LOGLEVEL:=INFO_0}
+SK_LOG_LEVEL_ERROR=0
+SK_LOG_LEVEL_INFO_0=1
+SK_LOG_LEVEL_WARN=2
+SK_LOG_LEVEL_INFO_1=3
+SK_LOG_LEVEL_EXTRA=4
+SK_LOG_LEVEL_DEBUG=5
+SK_LOG_LEVEL_ALL=6
+SK_STEP_COUNT=${SK_STEP_COUNT:=0}
+SK_LOG_PROGRESS_BAR=y
+SK_LOG_SEE_TOOLS_WARN=${SHOW_WARN:=n}
+
+trap SK_OnError ERR
+
+set -E
+set -o pipefail
+set +o hashall
+
+CR=$(printf "\n")
+BANG='!'
+
+exec 6>&1
+PETALINUX_LOG="${PROOT}/build/build.log"
+if [ -z "${PETALINUX_LOG}" ]; then
+	exec
+else
+	exec >>"${PETALINUX_LOG}"
+fi
+
+SK_DoLog() {
+	local max_level LEVEL level cur_l cur_L
+	local l
+	eval max_level="\${SK_LOG_LEVEL_${SK_LOG_LEVEL_MAX}}"
+	# Set the maximum log level to DEBUG if we have none
+	[ -z "${max_level}" ] && max_level=${SK_LOG_LEVEL_DEBUG}
+
+	LEVEL="$1"; shift
+	if [ ! -z "$1" ]; then
+		LEVEL=${LEVEL}_$1
+		shift
+	fi
+	eval level="\${SK_LOG_LEVEL_${LEVEL}}"
+
+	if [ $# -eq 0 ]; then
+		cat -
+	else
+		echo "${@}"
+	fi |( IFS="${CR}" # We want the full lines, even leading spaces
+		_prog_bar_cpt=0
+		_prog_bar[0]='/'
+		_prog_bar[1]='-'
+		_prog_bar[2]='\'
+		_prog_bar[3]='|'
+		indent=$((2*SK_STEP_COUNT))
+		while read line; do
+			JUSTPRINT=0
+			PROGRESSPRINT=0
+			case "${line}" in
+			*[ALL*)     JUSTPRINT=1; ;;
+			*[INFO*)    JUSTPRINT=1; ;;
+			*[WARN*)    JUSTPRINT=1; ;;
+			*[ERROR*)   JUSTPRINT=1; ;;
+			*)
+				if echo "$line" | grep -q -i -e "^[[:space:]]*warning:" \
+					-e "dpkg:[[:space:]]*warning:" \
+					; then
+					cur_L=WARN; cur_l=${SK_LOG_LEVEL_WARN}
+				elif echo "$line" | grep -q -i -e "^[[:space:]]*E:" \
+					-e "^[[:space:]]*error:" \
+					-e "^[[:space:]]*.*:.*:.*Stop.*" \
+					-e "^[[:space:]]*make\[.*]: .*Stop.*" \
+					-e "^[[:space:]]*make\[.*]: \*\*\*.*Error.*" \
+					-e "^[[:space:]]*ERROR.*:" \
+					-e "^[[:space:]]*ERROR[[:space:]]*:" \
+					; then
+					cur_L=ERROR; cur_l=${SK_LOG_LEVEL_ERROR}
+				else
+					cur_L="${LEVEL}"; cur_l="${level}"
+				fi
+				;;
+			esac
+			#There will always be a log file (stdout, fd #1), be it /dev/null
+			if [ ${JUSTPRINT} -eq 0 ]; then
+				printf "[%-5s]%*s%s%s\n" "${cur_L%%_*}" "${indent}" " " "${line}"
+			fi
+			if [ ${JUSTPRINT} -eq 0 ]; then
+				# Only print to console (fd #6) if log level is high enough.
+				if [ ${cur_l} -le ${max_level} ]; then
+					printf "\r[%-5s]%*s%s%s\n" "${cur_L%%_*}" "${indent}" " " "${line}" >&6
+				fi
+			else
+				printf "\r%s\n" "${line}" >&6
+			fi
+		done
+		)
+
+    return 0
+}
+
+SK_DoLog "$@"

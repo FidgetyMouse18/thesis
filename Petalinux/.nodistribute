@@ -1,0 +1,5 @@
+# No-one gets the plgx_local or .gitignore
+all:plgx_local
+all:.gitignore
+# Or the doc (yet)
+all:doc

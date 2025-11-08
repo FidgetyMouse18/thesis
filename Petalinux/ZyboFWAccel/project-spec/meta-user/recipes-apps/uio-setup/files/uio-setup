@@ -1,0 +1,31 @@
+#!/bin/sh
+# Simple UIO setup script for hardware firewall
+
+case "$1" in
+start)
+    echo "Loading UIO modules for hardware firewall..."
+    modprobe uio 2>/dev/null || echo "uio already loaded"
+    modprobe uio_pdrv_genirq 2>/dev/null || echo "uio_pdrv_genirq already loaded"
+    modprobe uio_dmem_genirq 2>/dev/null || echo "uio_dmem_genirq already loaded"
+    
+    # Wait for device creation
+    sleep 1
+    
+    # Set permissions
+    if [ -e /dev/uio0 ]; then
+        chmod 666 /dev/uio0
+        echo "Hardware firewall ready: /dev/uio0"
+    else
+        echo "Warning: /dev/uio0 not found - check device tree"
+    fi
+    ;;
+stop)
+    echo "UIO setup script stopped"
+    ;;
+*)
+    echo "Usage: $0 {start|stop}"
+    exit 1
+    ;;
+esac
+
+exit 0
